@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {normalizarNome,vincularPostagens} from '../src/alunosMatching.js';
+assert.equal(normalizarNome('CAP. SIMÕES'),'simoes');
+assert.equal(normalizarNome('Cap Simões'),'simoes');
+assert.equal(normalizarNome('1º Ten. João da Silva'),'joao da silva');
+assert.equal(normalizarNome('Capistrano'),'capistrano');
+const alunos=[{id:'a',nome:'Simões',equipe:'COGER'},{id:'b',nome:'João Silva',equipe:'COGER'},{id:'c',nome:'João Silva',equipe:'DINT'}];
+const p=[{nome:'Cap. Simoes',equipe:'Equipe Alfa'},{nome:'JOÃO SILVA',equipe:'COGER'},{nome:'João Silva',equipe:'Equipe Alfa'}];
+const [x,y,z]=vincularPostagens(alunos,p);
+assert.equal(x.aluno.id,'a');assert.equal(x.criterio,'nome_unico');
+assert.equal(y.aluno.id,'b');assert.equal(y.criterio,'nome_e_equipe');
+assert.equal(z.aluno,null);assert.equal(z.criterio,'ambiguo');
+const reais=[{id:'alex',nome:'Alex Ferreira Simões',equipe:'COGER'}, {id:'isabele',nome:'Isabele Prestes Kozak',equipe:'COGER'}];
+const vinculos=vincularPostagens(reais,[{nome:'CAP SIMOES',equipe:'COGER'},{nome:'Cap. QOEM PM Isabele Prestes Kozak',equipe:'Outra equipe'}]);
+assert.equal(vinculos[0].aluno?.id,'alex');
+assert.equal(vinculos[0].criterio,'apelido_confirmado');
+assert.equal(vinculos[1].aluno?.id,'isabele');
+assert.equal(vinculos[1].criterio,'nome_unico');
+// Não atribuir o apelido automaticamente se o cadastro contém nomes duplicados.
+const duplicados=vincularPostagens([reais[0],{...reais[0],id:'alex2'}],[{nome:'CAP SIMOES',equipe:'COGER'}]);
+assert.equal(duplicados[0].aluno,null);
+assert.equal(duplicados[0].criterio,'ambiguo');
+console.log('Testes de associação de alunos: OK');

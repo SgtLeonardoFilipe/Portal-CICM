@@ -1,6 +1,6 @@
 // Deploy com --no-verify-jwt: autorização pelo código privado validado NO SERVIDOR.
 // Nunca coloque CICM_INSTRUCTOR_CODE ou SUPABASE_SERVICE_ROLE_KEY no Vite.
-import { createClient } from '@supabase/supabase-js';
+import {createClient} from '@supabase/supabase-js';
 
 const SUPABASE_URL=Deno.env.get('SUPABASE_URL')||'';
 const SERVICE_KEY=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
@@ -56,6 +56,47 @@ Deno.serve(async (req: Request)=>{
     }
 
     if(!autorizado)return fail('Código inválido',401);
+
+    // Dashboard privado: cadastro e estatísticas nunca são consultados diretamente por visitantes.
+    if(acao==='dashboard-cicm'){
+      if(isForm)return fail('Formato inválido');
+      const {data:alunos,error:alunosError}=await admin.from('cicm_portal_alunos')
+        .select('id,nome,equipe,posto_graduacao,ativo').order('nome',{ascending:true}).limit(5000);
+      if(alunosError)return fail('Não foi possível consultar os alunos: '+alunosError.message,500);
+      // Buscar todas as páginas de pedidos para não cortar estatísticas após 1000 linhas.
+      const pedidos: Array<{id:string,nome:string,equipe:string,categoria:string,criado_em:string}> = [];
+      for(let de=0;de<20000;de+=1000){
+        const {data,error}=await admin.from('cicm_portal_pedidos')
+          .select('id,nome,equipe,categoria,criado_em').order('criado_em',{ascending:false}).range(de,de+999);
+        if(error)return fail('Não foi possível consultar as postagens: '+error.message,500);
+        pedidos.push(...(data||[]));
+        if(!data||data.length<1000)break;
+      }
+      return json({alunos:alunos||[],pedidos});
+    }
+
+    if(acao==='importar-alunos'){
+      if(isForm)return fail('Formato inválido');
+      const registros=body.alunos;
+      if(!Array.isArray(registros)||!registros.length||registros.length>500)
+        return fail('Envie entre 1 e 500 alunos por importação');
+      const normalizar=(valor:string)=>valor.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('pt-BR').replace(/\s+/g,' ');
+      const unicos=new Map<string,{chave:string,nome:string,equipe:string,posto_graduacao:string|null,ativo:boolean}>();
+      for(const linha of registros){
+        if(!linha||typeof linha!=='object')return fail('Linha de aluno inválida');
+        const nome=String(linha.nome||'').trim().replace(/\s+/g,' ');
+        const equipe=String(linha.equipe||'').trim().replace(/\s+/g,' ');
+        const posto=String(linha.posto_graduacao||'').trim();
+        if(!nome||nome.length>120||!equipe||equipe.length>100||posto.length>100)
+          return fail('Cada aluno deve ter nome e equipe válidos');
+        const chave=`${normalizar(nome)}|${normalizar(equipe)}`;
+        unicos.set(chave,{chave,nome,equipe,posto_graduacao:posto||null,ativo:true});
+      }
+      const {error}=await admin.from('cicm_portal_alunos').upsert([...unicos.values()],{onConflict:'chave'});
+      if(error)return fail('Falha ao importar alunos: '+error.message,500);
+      return json({ok:true,importados:unicos.size});
+    }
+
     // Arquivos grandes nunca passam pela Edge Function: somente autorização e confirmação.
     if(acao==='preparar-anexo-recado'){
       if(isForm)return fail('Formato inválido');
