@@ -6,21 +6,20 @@ export const supabase = configured ? createClient(url, key, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 }) : null;
 export const BUCKET = 'cicm_publico';
-export const TIPOS = ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','jpg','jpeg','png'];
 export const LIMITE = 15 * 1024 * 1024;
 export function validarArquivo(file) {
   if (!file) throw new Error('Selecione um arquivo.');
   if (file.size === 0 || file.size > LIMITE) throw new Error('Arquivo vazio ou maior que 15 MB.');
-  const ext = file.name.split('.').pop()?.toLowerCase();
-  if (!TIPOS.includes(ext)) throw new Error('Formato não permitido.');
-  return ext;
+  if (!file.name || file.name.length > 255) throw new Error('Nome de arquivo inválido (máximo 255 caracteres).');
+  // O caminho no Storage é aleatório e não depende da extensão enviada.
+  return true;
 }
 export function falha(error) { if (error) throw error; }
 export async function enviarPedidoArquivo(file) {
-  const ext = validarArquivo(file);
-  const caminho = `pedidos/${crypto.randomUUID()}.${ext}`;
+  validarArquivo(file);
+  const caminho = `pedidos/${crypto.randomUUID()}`;
   const {error} = await supabase.storage.from(BUCKET).upload(caminho, file, {
-    upsert: false, contentType: file.type || 'application/octet-stream'
+    upsert: false, contentType: 'application/octet-stream'
   });
   falha(error); return caminho;
 }
@@ -88,7 +87,7 @@ async function tusEnviarArquivo(file,path,token,onProgress=()=>{}) {
   const host = endereco.hostname.endsWith('.supabase.co')
     ? endereco.hostname.replace(/\.supabase\.co$/, '.storage.supabase.co')
     : endereco.hostname;
-  const endpoint = `${endereco.protocol}//${host}/storage/v1/upload/resumable`;
+  const endpoint = `${endereco.protocol}//${host}/storage/v1/upload/resumable/sign`;
   const headers = {'Tus-Resumable':'1.0.0','x-signature':token};
   const metadata = {
     bucketName:'cicm_recados_privado',objectName:path,

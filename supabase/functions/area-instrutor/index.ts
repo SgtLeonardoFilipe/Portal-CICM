@@ -8,7 +8,6 @@ const CODE=Deno.env.get('CICM_INSTRUCTOR_CODE')||'';
 const BUCKET='cicm_respostas_privado';
 const RECADO_BUCKET='cicm_recados_privado';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const extensions=new Set(['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','jpg','jpeg','png']);
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type, x-instructor-code',
   'Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8'};
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -197,12 +196,10 @@ Deno.serve(async (req: Request)=>{
       const file=body.get('arquivo');
       if(!/^[0-9a-f-]{36}$/i.test(id)||nome.length<1||nome.length>120||!(file instanceof File))return fail('Preencha os campos');
       if(!file.size||file.size>15728640||file.name.length>255)return fail('Tamanho ou nome inválido');
-      const ext=file.name.split('.').pop()?.toLowerCase()||'';
-      if(!extensions.has(ext))return fail('Formato não permitido');
       const {data:pedido}=await admin.from('cicm_portal_pedidos').select('id').eq('id',id).maybeSingle();
       if(!pedido)return fail('Pedido não encontrado',404);
-      const path=`privado/${crypto.randomUUID()}.${ext}`;
-      const {error:uploadError}=await admin.storage.from(BUCKET).upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
+      const path=`privado/${crypto.randomUUID()}`;
+      const {error:uploadError}=await admin.storage.from(BUCKET).upload(path,file,{contentType:'application/octet-stream',upsert:false});
       if(uploadError)return fail('Falha no envio: '+uploadError.message,500);
       const {data:salva,error}=await admin.from('cicm_portal_respostas').insert({
         pedido_id:id,nome,arquivo_path:path,arquivo_nome:file.name,publicada:false

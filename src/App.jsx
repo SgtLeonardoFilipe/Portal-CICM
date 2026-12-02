@@ -182,7 +182,7 @@ export default function App(){
             <label>Equipe<input maxLength="100" required value={form.equipe} onChange={e=>setForm({...form,equipe:e.target.value})} placeholder="Ex.: Equipe Alfa"/></label></div>
             <label>Categoria<select value={form.categoria} onChange={e=>setForm({...form,categoria:e.target.value})}>{CATEGORIAS.map(c=><option key={c}>{c}</option>)}</select></label>
             <label>Título<input maxLength="180" required value={form.titulo} onChange={e=>setForm({...form,titulo:e.target.value})} placeholder="Ex.: Pedido 001 – Dados cadastrais"/></label>
-            <label>Arquivo (até 15 MB)<input type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png" onChange={e=>setForm({...form,arquivo:e.target.files?.[0]||null})}/></label>
+            <label>Arquivo (qualquer formato, até 15 MB)<input type="file" required onChange={e=>setForm({...form,arquivo:e.target.files?.[0]||null})}/></label>
             <div className="actions"><button className="light" type="button" onClick={()=>setAba('arquivos')}><ArrowLeft size={16}/> Voltar</button>
             <button className="primary" disabled={enviando||!configured} type="submit"><Send size={16}/>{enviando?'Enviando...':'Publicar pedido'}</button></div></form></section>
         : <>
@@ -215,7 +215,7 @@ export default function App(){
       <div className="modal-top"><h3 id="titulo-resposta">Nova resposta em rascunho</h3><button className="icon-btn" disabled={enviando} onClick={()=>setRespostaPara(null)}><X size={20}/></button></div>
       <p>Pedido: <strong>{respostaPara.titulo}</strong></p><div className="alert warning"><EyeOff size={17}/> Esta resposta não ficará visível aos alunos até clicar em Publicar.</div>
       <form className="form" onSubmit={criarRascunho}><label>Nome do instrutor<input maxLength="120" required value={nomeResp} onChange={e=>setNomeResp(e.target.value)} placeholder="Nome"/></label>
-      <label>Arquivo da resposta<input type="file" required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.jpg,.jpeg,.png" onChange={e=>setArquivoResp(e.target.files?.[0]||null)}/></label>
+      <label>Arquivo da resposta (qualquer formato, até 15 MB)<input type="file" required onChange={e=>setArquivoResp(e.target.files?.[0]||null)}/></label>
       <div className="actions"><button type="button" className="light" onClick={()=>setRespostaPara(null)}>Cancelar</button><button className="primary" disabled={enviando}><Upload size={16}/>{enviando?'Enviando...':'Salvar rascunho'}</button></div></form></section></div>}
   </>;
 }
